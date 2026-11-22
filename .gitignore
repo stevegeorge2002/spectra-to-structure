@@ -221,3 +221,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- project additions: never commit data, models or secrets ---
+data/
+*.parquet
+*.npy
+*.pt
+*.pth
+*.ckpt
+*.h5
+kaggle.json
+.kaggle/
+*.zip
