@@ -1,60 +1,63 @@
 # Results and traceability
 
 Rule: every number in the poster or write-up appears here, with the run that produced it.
+All scores use the corrected scorer (tautomer-canonical InChIKey14 on both truth and prediction, as the official
+metric); see "Validation lessons" for the two bugs found and fixed.
 
-## Hold-out definitions
-Built by `src/casmi_eval.py` (`make_holdout`, seed 0) from the competition `train.parquet`.
-Every spectrum of a held-out structure is removed from the reference data the pipeline searches ("class 2").
+## Hold-out definition (strict)
+Built by `src/casmi_eval.py` (`make_holdout`, seed 0) from the competition `train.parquet`. 150 structures,
+331 spectra (median 2 per molecule; real test: 3): RIKEN 115, enveda-np-examples 35. Every spectrum of a held-out
+structure is removed from the reference data the pipeline searches ("class 2"). Structures present in the external
+spectral libraries the pipeline uses (GNPS rebuild, 147,414 structures; MassBank harmonized, 18,316) are excluded;
+only C/H/N/O/S/P/halogen formulas with monoisotopic mass 157–1,159 Da are kept.
+**Clean subset (126):** molecules whose measured precursor mass agrees with the labelled structure (|error| ≤ 10 ppm),
+matching the cleaning applied to the real test. Builder option `max_ppm_error=10` now applies this at build time.
 
-| Hold-out | Structures | Spectra | Source libraries | Extra filters |
-|---|---|---|---|---|
-| **Easy** | 150 | 361 | enveda-np-examples 150 | none |
-| **Strict** | 150 | 331 | riken 115, enveda-np-examples 35 | structure absent from the external spectral libraries the pipeline uses (GNPS rebuild, 147,414 structures; MassBank harmonized, 18,316); C/H/N/O/S/P/halogens only; monoisotopic mass 157–1,159 Da |
+Caveats: (1) some public models in the pipeline were trained on the full training data; (2) the hold-out has no
+"class 3" (novel) molecules. Absolute scores are therefore optimistic relative to the leaderboard (0.495); the
+hold-out is used to compare changes (A vs B), not to predict the leaderboard.
 
-Median spectra per molecule: 2 (real test: 3). Caveat: some public models in the pipeline were trained on the full
-training data, so absolute scores are somewhat optimistic; the hold-outs are used to compare changes (A vs B).
-
-## R1. Baseline: public 0.495 pipeline on the hold-outs
-| ID | Hold-out | MRR@25 | Top-1 | Top-5 | Top-25 | Produced by | Date |
+## R1. Baseline: public 0.495 pipeline
+| ID | Set | MRR@25 | Top-1 | Top-5 | Top-25 | Produced by | Date |
 |---|---|---|---|---|---|---|---|
-| R1a | Easy | 0.827 | 113 | 137 | 140 | `notebooks/holdout_run` (easy), cell "HOLD-OUT SCORES"; `results/holdout_scores_easy.csv` | 2026-11-22 |
-| R1b | **Strict** | **0.489** | 56 | 95 | 108 | `notebooks/holdout_run` (strict), same cell; `results/holdout_scores_strict.csv` | 2026-11-22 |
-| **R1c** | **Strict, mass-consistent (126; \|ppm\| ≤ 10)** | **0.574** | 55 | 94 | 107 | same run, rescored; `results/holdout_scores_strict_clean.csv` | 2026-11-22 |
+| R1a | Strict, all 150 | 0.589 | 69 | – | 127 | strict hold-out run; `results/holdout_scores_strict_fixed.csv` | 2026-11-23 |
+| **R1b** | **Strict, clean 126** | **0.690** | 68 | 111 | 125 | same | 2026-11-23 |
 | ref | Public leaderboard (~125 hidden molecules) | 0.495 | – | – | – | Kaggle submission 58517542 (notebook author's account) | 2026-11-18 |
 
-Finding: the easy hold-out is inflated (its molecules are in the external libraries); the strict hold-out reproduces
-the public leaderboard (0.489 vs 0.495) and is the benchmark used from here on.
-
 ## R2. Layer-by-layer ablation (strict hold-out)
-| Layer (cumulative) | MRR, all 150 | MRR, clean 126 | Top-5 (clean) | Top-25 (clean) |
-|---|---|---|---|---|
-| 0.465 base pipeline | 0.490 | 0.575 | 98 | 107 |
-| + V2 neural consensus | 0.492 | 0.578 | 99 | 107 |
-| + ranks 2–25 at neural weight 0.75 | 0.489 | 0.574 | 97 | 107 |
-| + fragment check + merge | 0.499 | **0.586** | 99 | 107 |
-| + mass rule | 0.496 | 0.582 | 99 | 107 |
-| + neighbour network | 0.494 | 0.580 | 100 | 107 |
-| + library overlay, FR 3-25, P5 tail (final) | 0.489 | 0.574 | 94 | 107 |
+| Layer (cumulative) | MRR, all 150 | MRR, clean 126 | Top-1 (clean) | Top-5 (clean) | Top-25 (clean) |
+|---|---|---|---|---|---|
+| 0.465 base pipeline | 0.594 | 0.697 | 71 | 115 | 125 |
+| + V2 neural consensus | 0.598 | 0.700 | 71 | 116 | 125 |
+| + ranks 2–25 at neural weight 0.75 | 0.593 | 0.694 | 71 | 114 | 125 |
+| + fragment check + merge | **0.604** | **0.707** | 71 | 117 | 125 |
+| + mass rule | 0.601 | 0.703 | 70 | 117 | 125 |
+| + neighbour network | 0.601 | 0.703 | 70 | 117 | 125 |
+| + external-library overlay | 0.599 | 0.701 | 70 | 118 | 125 |
+| + FR 3-25 + P5 tail (final) | 0.589 | 0.690 | 68 | 111 | 125 |
 
-Sources: `results/holdout_scores_strict.csv`, `results/holdout_scores_strict_clean.csv`. One molecule moving between rank 1
-and 2 changes MRR by ~0.003–0.004, so most differences are noise; the last stage lowers top-5 on both sets (101→95, 100→94),
-a consistent but small signal worth re-testing on a second hold-out.
+Source: `results/holdout_scores_strict_fixed.csv`. One molecule moving between rank 1 and 2 changes MRR by
+~0.004 on 126 molecules. Observation to confirm on a second hold-out: the last stage (FR 3-25 + P5 tail) lowers
+MRR by 0.011 and top-5 from 118 to 111; the best intermediate layer beats the final output by 0.017.
 
-## R3. Error analysis
-**Hold-out artifact found and fixed.** All 22 "wrong formula" misses on the 150-molecule set had a measured precursor mass
-inconsistent with the labelled structure (median error 107 ppm; found molecules: 0.8 ppm). The real test removes such
-spectra, so the hold-out builder now keeps only spectra with |precursor_error_ppm| ≤ 10 (`make_holdout(max_ppm_error=10)`).
+## R3. Where the errors are (clean 126)
+- Retrieval is essentially solved for this kind of molecule: the true structure is in the top 25 for 125 of 126.
+- Ranking is the gap: top-1 68 of 126 (54%), top-5 111 of 126 (88%).
+- On all 150, 23 misses are 22 of the 24 mass-inconsistent molecules plus 1 clean one; the inconsistent ones are
+  label/adduct errors in the source libraries and are excluded from the real test.
 
-**On the 126 mass-consistent molecules (19 misses):**
-| Cause of miss | Molecules |
-|---|---|
-| Right formula proposed, true structure **not in the 710,701-structure candidate pool** | 18 |
-| Right formula, in pool, ranked below 25 | 1 |
-| Wrong formula | 0 |
+## R4. Candidate-database expansion with COCONUT 2.0 (negative result)
+COCONUT 2.0 (Zenodo 10.5281/zenodo.13897048, CC BY 4.0, 695,133 molecules / 473,936 InChIKey14) adds a median of
+5 candidates per ±10 ppm window to the pipeline's 710,701-structure pool (median 58). Injecting the 3–5 COCONUT
+candidates most similar (Morgan-2 Tanimoto) to the pipeline's top-3 guesses at ranks 5–22 gave **no gain**
+(0.690 → 0.687–0.690; best layer 0.707 → 0.704–0.707), because the pool already contains 125 of 126 answers.
+The apparent "18 structures missing from the pool" came from the scorer bug below (tautomer forms).
 
-Simple baseline for comparison: ranking pool structures in a ±10 ppm window by popularity + natural-product flags puts the
-true structure at rank 1 for 23 / 126 (pipeline: 55), top-5 63 (pipeline: 94), top-25 94 (pipeline: 107).
-
-**Conclusion.** On test-like data, the pipeline's ceiling is set by candidate-database coverage (18 of 126 = 14% unreachable,
-MRR ceiling 0.85), and within reach the ranking gap is 107 retrieved vs 55 at rank 1. Planned next experiment: measure how
-many unreachable structures a public natural-product database (COCONUT 2.0) would add, and at what cost in extra candidates.
+## Validation lessons (for the write-up)
+1. **Mass-inconsistent spectra.** The first strict hold-out contained 24 molecules whose recorded precursor mass
+   disagreed with the labelled structure (median 107 ppm); the real test removes these. Fixed with
+   `max_ppm_error=10`.
+2. **Scorer key mismatch.** The first scorer compared a tautomer-canonical key for predictions with the stored
+   (non-canonical) InChIKey of the truth, under-counting correct answers (clean MRR 0.574 instead of 0.690) and
+   creating a false "missing from database" diagnosis. Fixed: both sides are keyed from SMILES with the same function.
+Both were caught by checking surprising results against an independent signal, not by the headline score.
