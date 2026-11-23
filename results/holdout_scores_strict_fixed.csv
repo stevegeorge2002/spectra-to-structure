@@ -1,0 +1,9 @@
+layer,mrr_all150,top1_all,top25_all,mrr_clean126,top1_clean,top5_clean,top25_clean
+0.465 base pipeline,0.5941,72,127,0.6967,71,115,125
+V2 neural consensus,0.5979,72,127,0.6999,71,116,125
+CUSTOM (ranks 2-25 at 0.75),0.5931,72,127,0.6941,71,114,125
+"after fragment check + merge, before mass rule",0.6039,72,127,0.707,71,117,125
+before isomer reranker,0.6006,71,127,0.703,70,117,125
+before neighbour network,0.6006,71,127,0.703,70,117,125
+before external-library overlay,0.5991,71,127,0.7013,70,118,125
+FINAL (all layers),0.5894,69,127,0.6897,68,111,125
