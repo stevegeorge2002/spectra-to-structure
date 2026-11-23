@@ -1,9 +1,0 @@
-layer,file,mrr25,top1,top5,top25,molecules
-0.465 base pipeline,submission_baseline0465.csv,0.4897,58,99,108,150
-V2 neural consensus,variants/submission_V2.csv,0.4924,58,100,108,150
-CUSTOM (ranks 2-25 at 0.75),variants/submission_CUSTOM.csv,0.4888,58,98,108,150
-"after fragment check + merge, before mass rule",submission_before_mass_lead.csv,0.4989,58,100,108,150
-before isomer reranker,submission_before_rr8.csv,0.4956,57,100,108,150
-before neighbour network,submission_pre_n035net.csv,0.4956,57,100,108,150
-before external-library overlay,submission_pre_apex_extlib.csv,0.4941,57,101,108,150
-FINAL (all layers),submission.csv,0.4886,56,95,108,150
