@@ -40,6 +40,27 @@ Source: `results/holdout_scores_strict_fixed.csv`. One molecule moving between r
 ~0.004 on 126 molecules. Observation to confirm on a second hold-out: the last stage (FR 3-25 + P5 tail) lowers
 MRR by 0.011 and top-5 from 118 to 111; the best intermediate layer beats the final output by 0.017.
 
+## R2b. Replication on a second hold-out (seed 1)
+Same definition, built with `max_ppm_error=10` (all 150 mass-consistent): RIKEN 115, enveda-np-examples 35,
+323 spectra, median 2 per molecule. Source: `results/holdout_scores_strict_seed1.csv`.
+
+| Layer (cumulative) | MRR@25 | Top-1 | Top-5 | Top-25 |
+|---|---|---|---|---|
+| 0.465 base pipeline | 0.741 | 94 | 140 | 147 |
+| + V2 neural consensus | 0.747 | 94 | 138 | 147 |
+| + ranks 2–25 at neural weight 0.75 | 0.740 | 94 | 134 | 147 |
+| + fragment check + merge | **0.758** | 94 | 140 | 147 |
+| + mass rule / neighbour network | 0.758 | 94 | 140 | 147 |
+| + external-library overlay | 0.758 | 94 | 141 | 147 |
+| + FR 3-25 + P5 tail (final) | 0.749 | 92 | 139 | 147 |
+
+**Replicated on both hold-outs:** the fragment check + merge helps (+0.013 / +0.018 over the 0.75 step), and the
+final FR 3-25 + P5 tail stage lowers MRR (−0.011 on seed 0 clean, −0.009 on seed 1; top-1 −2 on each).
+
+## R5. Leaderboard test: 0.495 pipeline without FR 3-25 and P5 tail (pending)
+Notebook `casmi26_no_fr_p5` (the 0.495 notebook with only those two cells disabled), version 3, submitted
+2026-11-23. Reference: 0.495. Public-board noise is about ±0.004 (one molecule). Score: _pending_.
+
 ## R3. Where the errors are (clean 126)
 - Retrieval is essentially solved for this kind of molecule: the true structure is in the top 25 for 125 of 126.
 - Ranking is the gap: top-1 68 of 126 (54%), top-5 111 of 126 (88%).
