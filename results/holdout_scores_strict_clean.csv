@@ -1,9 +1,0 @@
-layer,mrr25,top1,top5,top25,molecules
-0.465 base pipeline,0.575,57,98,107,126
-V2 neural consensus,0.5782,57,99,107,126
-CUSTOM (ranks 2-25 at 0.75),0.574,57,97,107,126
-"after fragment check + merge, before mass rule",0.586,57,99,107,126
-before isomer reranker,0.582,56,99,107,126
-before neighbour network,0.582,56,99,107,126
-before external-library overlay,0.5803,56,100,107,126
-FINAL (all layers),0.5737,55,94,107,126
