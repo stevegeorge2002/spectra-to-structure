@@ -57,9 +57,24 @@ Same definition, built with `max_ppm_error=10` (all 150 mass-consistent): RIKEN 
 **Replicated on both hold-outs:** the fragment check + merge helps (+0.013 / +0.018 over the 0.75 step), and the
 final FR 3-25 + P5 tail stage lowers MRR (−0.011 on seed 0 clean, −0.009 on seed 1; top-1 −2 on each).
 
-## R5. Leaderboard test: 0.495 pipeline without FR 3-25 and P5 tail (pending)
+## R5. Leaderboard test: 0.495 pipeline without FR 3-25 and P5 tail
 Notebook `casmi26_no_fr_p5` (the 0.495 notebook with only those two cells disabled), version 3, submitted
-2026-11-23. Reference: 0.495. Public-board noise is about ±0.004 (one molecule). Score: _pending_.
+2026-11-23. **Public LB 0.491** vs 0.495 for the unchanged notebook (−0.004, about one molecule; public-board noise
+is roughly ±0.004). The hold-out predicted a gain (+0.009 to +0.011); the board did not confirm it.
+
+**Interpretation.** The hold-out contains only molecules whose structures are in public databases ("class 2"),
+where retrieval is almost solved (125/126 in the top 25). The hidden test is timsTOF data and also contains novel
+("class 3") molecules that are in no database. Late layers that insert newly generated candidates (P5) can help on
+class 3 but cannot help, and only add noise, on class 2. Conclusion for the method: the hold-out is reliable for
+pipeline correctness and error diagnosis, not for layer-level decisions; those must be tested on the board.
+
+## R6. Strongest public pipeline on our account
+`CASMI26 LB 0.509 | 47.7M Virtual Natural Products` (ishankarnick), run verbatim, version 1, submitted 2026-11-24:
+**public LB 0.509**. It adds to the 0.500 public stack (APRIOR + UNIQ + FR after P5) a natural-product-likeness
+model (NPX), a demotion of synthetic-library structures (E180X) and a "virtual natural-product tier": every
+single-step derivative of the 710,701 pool structures (~47.7M), scored against the spectrum and merged into ranks
+2–5. Its largest new piece is candidate generation for novel structures, consistent with R5: the remaining gap
+on the real test is class-3 retrieval, which a class-2 hold-out cannot measure.
 
 ## R3. Where the errors are (clean 126)
 - Retrieval is essentially solved for this kind of molecule: the true structure is in the top 25 for 125 of 126.
