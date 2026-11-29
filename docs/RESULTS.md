@@ -37,8 +37,8 @@ hold-out is used to compare changes (A vs B), not to predict the leaderboard.
 | + FR 3-25 + P5 tail (final) | 0.589 | 0.690 | 68 | 111 | 125 |
 
 Source: `results/holdout_scores_strict_fixed.csv`. One molecule moving between rank 1 and 2 changes MRR by
-~0.004 on 126 molecules. Observation to confirm on a second hold-out: the last stage (FR 3-25 + P5 tail) lowers
-MRR by 0.011 and top-5 from 118 to 111; the best intermediate layer beats the final output by 0.017.
+~0.004 on 126 molecules. Top-5 falls from 118 at the penultimate checkpoint to 111 in the final output.
+The best intermediate layer beats the final output by 0.0173. See R2c for the checkpoint comparison.
 
 ## R2b. Replication on a second hold-out (seed 1)
 Same definition, built with `max_ppm_error=10` (all 150 mass-consistent): RIKEN 115, enveda-np-examples 35,
@@ -55,26 +55,49 @@ Same definition, built with `max_ppm_error=10` (all 150 mass-consistent): RIKEN 
 | + FR 3-25 + P5 tail (final) | 0.749 | 92 | 139 | 147 |
 
 **Replicated on both hold-outs:** the fragment check + merge helps (+0.013 / +0.018 over the 0.75 step), and the
-final FR 3-25 + P5 tail stage lowers MRR (−0.011 on seed 0 clean, −0.009 on seed 1; top-1 −2 on each).
+final output scores below the penultimate checkpoint (−0.0116 on seed 0 clean, −0.0094 on seed 1).
+
+## R2c. What drove the late-checkpoint MRR drop?
+
+Decomposition of the penultimate and final rows in the two committed hold-out CSVs:
+
+| Hold-out | Total MRR@25 change | Rank-1 contribution | Ranks 2–25 contribution | Net top-5 hits | Net top-25 hits |
+|---|---:|---:|---:|---:|---:|
+| Seed 0 clean (126) | −0.0116 | −0.0159 | +0.0043 | −7 | 0 |
+| Seed 1 (150) | −0.0094 | −0.0133 | +0.0039 | −2 | 0 |
+
+Subtract the penultimate MRR from the final MRR. Divide the top-1 count change by the hold-out size
+to get the rank-1 contribution. Subtract that contribution from the total change to get the ranks 2–25
+contribution. The penultimate checkpoints score 0.7013 and 0.7580, respectively.
+Sources: [seed 0 CSV](../results/holdout_scores_strict_fixed.csv) and [seed 1 CSV](../results/holdout_scores_strict_seed1.csv).
+
+The net loss of two first-place hits accounts for the MRR drop on both hold-outs. Ranks 2–25 partly
+offset that loss. At least seven seed 0 molecules and two seed 1 molecules left the top five.
+The unchanged top-25 counts allow for offsetting gains and losses in individual hits.
+The CSV labels the penultimate checkpoint “before external-library overlay,” while the tables above
+place it after the overlay. These calculations compare recorded checkpoints. A stage-level attribution
+requires checking that boundary in the notebook.
 
 ## R5. Leaderboard test: 0.495 pipeline without FR 3-25 and P5 tail
 Notebook `casmi26_no_fr_p5` (the 0.495 notebook with only those two cells disabled), version 3, submitted
-2026-11-23. **Public LB 0.491** vs 0.495 for the unchanged notebook (−0.004, about one molecule; public-board noise
-is roughly ±0.004). The hold-out predicted a gain (+0.009 to +0.011); the board did not confirm it.
+2026-11-23. **Public LB 0.491** vs 0.495 for the unchanged notebook (−0.004). The earlier hold-out checkpoint
+scored higher than the final output. The two leaderboard submissions showed the opposite direction when the
+cells were disabled together.
 
-**Interpretation.** The hold-out contains only molecules whose structures are in public databases ("class 2"),
-where retrieval is almost solved (125/126 in the top 25). The hidden test is timsTOF data and also contains novel
-("class 3") molecules that are in no database. Late layers that insert newly generated candidates (P5) can help on
-class 3 but cannot help, and only add noise, on class 2. Conclusion for the method: the hold-out is reliable for
-pipeline correctness and error diagnosis, not for layer-level decisions; those must be tested on the board.
+**Interpretation.** The local hold-outs cover class 2 molecules. The hidden leaderboard mix also
+includes novel class 3 structures. Newly generated candidates could help on class 3, but the public
+score does not report a class breakdown. The combined toggle showed a reversal in the measured
+direction of the effect. The two remaining ablations on the same 0.495 baseline are FR off only and
+P5 off only. Together with the existing both-on and both-off scores, those runs would let us estimate
+the individual effects and their interaction on the public leaderboard.
 
 ## R6. Strongest public pipeline on our account
 `CASMI26 LB 0.509 | 47.7M Virtual Natural Products` (ishankarnick), run verbatim, version 1, submitted 2026-11-24:
 **public LB 0.509**. It adds to the 0.500 public stack (APRIOR + UNIQ + FR after P5) a natural-product-likeness
 model (NPX), a demotion of synthetic-library structures (E180X) and a "virtual natural-product tier": every
 single-step derivative of the 710,701 pool structures (~47.7M), scored against the spectrum and merged into ranks
-2–5. Its largest new piece is candidate generation for novel structures, consistent with R5: the remaining gap
-on the real test is class-3 retrieval, which a class-2 hold-out cannot measure.
+2–5. The notebook changes several components together. Its overall score measures the combined pipeline,
+with the gain from candidate generation and the class-3 performance still unmeasured.
 
 ## R3. Where the errors are (clean 126)
 - Retrieval is essentially solved for this kind of molecule: the true structure is in the top 25 for 125 of 126.
