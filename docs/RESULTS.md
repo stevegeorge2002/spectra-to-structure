@@ -31,10 +31,9 @@ hold-out is used to compare changes (A vs B), not to predict the leaderboard.
 | + V2 neural consensus | 0.598 | 0.700 | 71 | 116 | 125 |
 | + ranks 2–25 at neural weight 0.75 | 0.593 | 0.694 | 71 | 114 | 125 |
 | + fragment check + merge | **0.604** | **0.707** | 71 | 117 | 125 |
-| + mass rule | 0.601 | 0.703 | 70 | 117 | 125 |
-| + neighbour network | 0.601 | 0.703 | 70 | 117 | 125 |
-| + external-library overlay | 0.599 | 0.701 | 70 | 118 | 125 |
-| + FR 3-25 + P5 tail (final) | 0.589 | 0.690 | 68 | 111 | 125 |
+| + mass rule (isomer reranker off in this preset) | 0.601 | 0.703 | 70 | 117 | 125 |
+| + neighbour network | 0.599 | 0.701 | 70 | 118 | 125 |
+| + external-library overlay + FR 3-25 + P5 tail (final) | 0.589 | 0.690 | 68 | 111 | 125 |
 
 Source: `results/holdout_scores_strict_fixed.csv`. One molecule moving between rank 1 and 2 changes MRR by
 ~0.004 on 126 molecules. Top-5 falls from 118 at the penultimate checkpoint to 111 in the final output.
@@ -50,9 +49,9 @@ Same definition, built with `max_ppm_error=10` (all 150 mass-consistent): RIKEN 
 | + V2 neural consensus | 0.747 | 94 | 138 | 147 |
 | + ranks 2–25 at neural weight 0.75 | 0.740 | 94 | 134 | 147 |
 | + fragment check + merge | **0.758** | 94 | 140 | 147 |
-| + mass rule / neighbour network | 0.758 | 94 | 140 | 147 |
-| + external-library overlay | 0.758 | 94 | 141 | 147 |
-| + FR 3-25 + P5 tail (final) | 0.749 | 92 | 139 | 147 |
+| + mass rule (isomer reranker off in this preset) | 0.758 | 94 | 140 | 147 |
+| + neighbour network | 0.758 | 94 | 141 | 147 |
+| + external-library overlay + FR 3-25 + P5 tail (final) | 0.749 | 92 | 139 | 147 |
 
 **Replicated on both hold-outs:** the fragment check + merge helps (+0.013 / +0.018 over the 0.75 step), and the
 final output scores below the penultimate checkpoint (−0.0116 on seed 0 clean, −0.0094 on seed 1).
@@ -74,9 +73,11 @@ Sources: [seed 0 CSV](../results/holdout_scores_strict_fixed.csv) and [seed 1 CS
 The net loss of two first-place hits accounts for the MRR drop on both hold-outs. Ranks 2–25 partly
 offset that loss. At least seven seed 0 molecules and two seed 1 molecules left the top five.
 The unchanged top-25 counts allow for offsetting gains and losses in individual hits.
-The CSV labels the penultimate checkpoint “before external-library overlay,” while the tables above
-place it after the overlay. These calculations compare recorded checkpoints. A stage-level attribution
-requires checking that boundary in the notebook.
+Checkpoint boundary (checked against the notebook, which runs the neighbour network, then the external-library
+overlay, then FR 3-25, then the P5 tail): each `submission_pre_*.csv` is saved *before* the named stage, so the
+penultimate checkpoint (`submission_pre_apex_extlib.csv`) is the output after the neighbour network. The final drop
+therefore covers three stages together (library overlay + FR 3-25 + P5 tail); the tables above are relabelled to
+match. The leaderboard test in R5 disabled only FR 3-25 and P5, so it is not the same comparison.
 
 ## R5. Leaderboard test: 0.495 pipeline without FR 3-25 and P5 tail
 Notebook `casmi26_no_fr_p5` (the 0.495 notebook with only those two cells disabled), version 3, submitted
