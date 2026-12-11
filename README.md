@@ -12,7 +12,7 @@ Task and data: the Enveda CASMI 2026 Kaggle competition (metric: MRR@25 on the I
 - Candidate retrieval: known structures within a narrow mass window (PubChem / library).
 - Ranking: a spectrum–structure dual encoder trained against same-formula look-alikes (hard negatives).
 - Baseline and context: the public 0.495 Kaggle pipeline, evaluated on our own held-out validation set.
-Details: [`docs/METHOD.md`](docs/METHOD.md) (to be written).
+See the [final write-up](docs/FINAL_WRITEUP.md) for the evaluated pipeline, split protocol and limitations.
 
 ## Results
 Every reported number is listed with the file and command that produced it in [`docs/RESULTS.md`](docs/RESULTS.md).
@@ -31,11 +31,15 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Reproduce the headline result
+## Reproduce the headline comparisons
+
+From the repository root, run this command with Python 3. It reads the committed aggregate CSVs and recomputes the stage deltas and rank-1 decomposition. No additional packages or data downloads are needed for this step.
+
 ```bash
-# (to be filled in once the headline experiment is fixed)
-python src/casmi_eval.py score --submission results/<run>/submission.csv --truth results/<run>/truth.csv
+python src/summarize_holdouts.py
 ```
+
+An end-to-end rerun requires the original evaluation and pipeline notebooks, the split manifests, model checkpoints, and raw predictions. The repository currently contains aggregate results and [paired-rank analysis code](docs/RANK_ANALYSIS.md) for use with exported molecule-level ranks. See [Results and traceability](docs/RESULTS.md) for the source checkpoint names.
 
 ## Data
 The competition data (`train.parquet`, `test.parquet`) comes from the Kaggle competition
