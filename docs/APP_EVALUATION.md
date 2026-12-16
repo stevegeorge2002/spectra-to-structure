@@ -56,7 +56,7 @@ The expected result is one candidate, paracetamol at rank 1, with four matched p
 
 ## Evaluate a measured exact-mass-isomer benchmark
 
-The repository also includes seven positive-ESI, [M+H]+ MS/MS queries and four reference spectra from MassBank. The set covers catechol versus hydroquinone and salicylic acid versus 4-hydroxybenzoic acid: each pair has the same molecular formula and precursor mass, so both candidates pass the mass filter and fragment similarity must distinguish them. Query and reference accessions are distinct; several records are collision-energy series from the same contributing laboratory, so this is a small validation fixture, not an independent population-level test.
+The repository includes eleven positive-ESI, [M+H]+ MS/MS queries and six reference spectra from MassBank. It covers three exact-mass isomer pairs: catechol/hydroquinone, salicylic acid/4-hydroxybenzoic acid, and anthranilic acid/4-aminobenzoic acid. Every query returns its two isomer candidates under the mass filter. Query and reference accessions are distinct, but some are collision-energy series from the same contributing laboratory; this is a validation fixture, not an independent population-level test.
 
 Run the deterministic baseline with:
 
@@ -67,7 +67,15 @@ python src/evaluate_reference_demo.py \
   --mass-tolerance-ppm 20 --fragment-tolerance-da 0.02 --limit 10
 ```
 
-At those settings, the current baseline gets 6/7 queries at rank 1, all 7 within the top two candidates (MRR@10 = 0.9286). The hydroquinone query at 30 V ranks catechol first, exposing a useful collision-energy/isomer confusion case. These results describe only this curated set; they do not establish generalization or prove that an LLM improves ranking. A regression test preserves this benchmark result.
+At those settings, the current baseline gets 8/11 queries at rank 1, all 11 within the top two candidates (MRR@10 = 0.8636). It misranks the hydroquinone query at 30 V and both 4-aminobenzoic-acid queries, which instead rank anthranilic acid first. These cases expose useful collision-energy and isomer confusions. The results describe only this curated set; they do not establish generalization or prove that an LLM improves ranking. A regression test preserves the measured result.
+
+| Isomer pair | Labeled queries | Top-1 |
+|---|---:|---:|
+| Catechol / hydroquinone | 3 | 2 |
+| Salicylic acid / 4-hydroxybenzoic acid | 4 | 4 |
+| Anthranilic acid / 4-aminobenzoic acid | 4 | 2 |
+
+The MassBank p-aminobenzoic-acid reference includes 14 reported m/z values above its selected [M+H]+ precursor. These are not physically consistent as singly charged product ions and may reflect background or co-isolation. The raw MassBank peak lists are retained; filtering peaks above precursor m/z in both query and reference inputs did not change the aggregate score or the three rank-2 cases.
 
 To compare a configured model against that baseline, set `SPECTRA_LLM_BASE_URL`, `SPECTRA_LLM_MODEL` and `SPECTRA_LLM_API_KEY` in the local environment, then run:
 
@@ -79,12 +87,13 @@ python src/evaluate_model.py \
   --confirm-external-processing
 ```
 
-The explicit confirmation flag is required because this sends each query spectrum and its retrieved candidates to the configured endpoint (seven requests for this fixture). The JSON compares top-1, top-k and MRR for deterministic and model ranks over the same candidate sets. It records no API key or provider response text. The model's explanations are not scientific validation; review rankings and reasons, keep the baseline unchanged, and evaluate more independent spectra before drawing conclusions. No live-provider result is claimed here.
+The explicit confirmation flag is required because this sends each query spectrum and its retrieved candidates to the configured endpoint (eleven requests for this fixture). The JSON compares top-1, top-k and MRR for deterministic and model ranks over the same candidate sets. It records no API key or provider response text. The model's explanations are not scientific validation; review rankings and reasons, keep the baseline unchanged, and evaluate more independent spectra before drawing conclusions. No live-provider result is claimed here.
 
 The records were retrieved from the MassBank API (release v2026.11.4) on 2026-12-16. Peak m/z and relative intensity (`rel`) values and precursor m/z are retained from the source records. All records below are marked **CC BY** by MassBank:
 
 | Contributor and attribution | Reference records | Query records |
 |---|---|---|
-| BGC, Helmholtz Zentrum München | [RP012002](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-BGC_Munich-RP012002), [RP017002](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-BGC_Munich-RP017002) | [RP012001](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-BGC_Munich-RP012001), [RP011901](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-BGC_Munich-RP011901), [RP011902](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-BGC_Munich-RP011902) |
+| BGC, Helmholtz Zentrum München | [RP012002](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-BGC_Munich-RP012002), [RP017002](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-BGC_Munich-RP017002), [RP011501](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-BGC_Munich-RP011501) | [RP012001](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-BGC_Munich-RP012001), [RP011901](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-BGC_Munich-RP011901), [RP011902](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-BGC_Munich-RP011902), [RP011502](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-BGC_Munich-RP011502), [RP011503](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-BGC_Munich-RP011503) |
 | Björn Ehlig, Ole Lessmann, Kevin S. Jewell and Arne Wick | [CSL23111027462](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-BAFG-CSL23111027462), [CSL2311094201](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-BAFG-CSL2311094201) | [CSL23111027461](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-BAFG-CSL23111027461), [CSL23111027463](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-BAFG-CSL23111027463) |
 | M. Stravs, E. Schymanski, H. Singer and N. Thomaidis, Eawag / University of Athens | — | [EQ369601](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-Eawag-EQ369601), [EQ369602](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-Eawag-EQ369602) |
+| C. Broeckling, Colorado State University Proteomics and Metabolomics Facility; Stacey N. Reinke, Mary C. Boyce and David I. Broadhurst, Edith Cowan University | [MC02_000955](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-mFam-MC02_000955) | [MC20_001917](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-mFam-MC20_001917), [MC20_001918](https://massbank.eu/MassBank/RecordDisplay?id=MSBNK-mFam-MC20_001918) |

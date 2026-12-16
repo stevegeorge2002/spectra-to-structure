@@ -34,10 +34,10 @@ class ModelEvaluationTests(unittest.TestCase):
 
         result = evaluate_model(ReferenceSearch(library), cases, provider, 20, 0.02, 10)
 
-        self.assertEqual(provider.calls, 7)
+        self.assertEqual(provider.calls, 11)
         self.assertEqual(result["model_name"], "fixture")
-        self.assertEqual(result["baseline"]["top_1_hits"], 6)
-        self.assertEqual(result["model"]["top_1_hits"], 1)
-        self.assertEqual(result["model"]["top_k_hits"], 7)
+        self.assertEqual(result["baseline"]["top_1_hits"], 8)
+        self.assertEqual(result["model"]["top_1_hits"], 3)
+        self.assertEqual(result["model"]["top_k_hits"], 11)
         self.assertTrue(all(case["candidate_count"] == 2 for case in result["queries"]))
-        self.assertEqual(len(result["queries"]), 7)
+        self.assertEqual(len(result["queries"]), 11)
