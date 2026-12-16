@@ -59,6 +59,31 @@ class ReferenceAppTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(data)["candidates"], [])
 
+    def test_rerank_prompt_uses_deterministic_search_candidates(self):
+        status, _, data = self.request("GET", "/api/demo")
+        self.assertEqual(status, 200)
+        demo = json.loads(data)
+
+        status, _, data = self.request(
+            "POST",
+            "/api/rerank-prompt",
+            {"query": demo["query"], "use_demo_library": True},
+        )
+        self.assertEqual(status, 200)
+        result = json.loads(data)
+        self.assertGreater(result["candidate_count"], 0)
+        self.assertIn("Observed spectrum", result["prompt"])
+        self.assertIn("Retrieved candidates", result["prompt"])
+        self.assertNotIn("{{", result["prompt"])
+
+        status, _, data = self.request(
+            "POST",
+            "/api/rerank-prompt",
+            {"query": {"precursor_mz": 1, "peaks": [[1, 1]]}},
+        )
+        self.assertEqual(status, 400)
+        self.assertIn("error", json.loads(data))
+
     def test_validation_and_unrecognized_route(self):
         status, _, data = self.request("POST", "/api/search", {"query": []})
         self.assertEqual(status, 400)

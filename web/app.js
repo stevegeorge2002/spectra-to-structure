@@ -13,6 +13,17 @@ const resultSource = document.querySelector("#result-source");
 const resultMessage = document.querySelector("#result-message");
 const resultTable = document.querySelector("#result-table");
 const candidates = document.querySelector("#candidates");
+const promptButton = document.querySelector("#prompt-button");
+const promptPanel = document.querySelector("#prompt-panel");
+const promptField = document.querySelector("#rerank-prompt");
+const copyPrompt = document.querySelector("#copy-prompt");
+const promptStatus = document.querySelector("#prompt-status");
+const modelConfigStatus = document.querySelector("#model-config-status");
+const modelConsent = document.querySelector("#model-consent");
+const modelRerankButton = document.querySelector("#model-rerank-button");
+const modelResultPanel = document.querySelector("#model-result-panel");
+const modelRunStatus = document.querySelector("#model-run-status");
+const modelRanking = document.querySelector("#model-ranking");
 const canvas = document.querySelector("#spectrum");
 const ctx = canvas.getContext("2d");
 const peakHelp = document.querySelector("#empty-spectrum");
@@ -152,10 +163,21 @@ async function getJSON(url, options) {
 }
 
 function resetResults(message = "Run a search to see the candidates that match your precursor mass.") {
+  rerankPayload = null;
+  currentCandidates.clear();
   resultMessage.textContent = message;
   resultSource.hidden = true;
   resultTable.hidden = true;
   candidates.replaceChildren();
+  promptButton.hidden = true;
+  promptPanel.hidden = true;
+  promptField.value = "";
+  promptStatus.textContent = "Review the prompt before sharing it with an external model.";
+  modelConsent.checked = false;
+  modelRerankButton.disabled = true;
+  modelResultPanel.hidden = true;
+  modelRunStatus.textContent = "";
+  modelRanking.replaceChildren();
 }
 
 function addTextCell(row, value) {
@@ -166,6 +188,7 @@ function addTextCell(row, value) {
 function showResults(data, libraryMode) {
   const total = data.mass_window_matches;
   const shown = data.candidates.length;
+  currentCandidates = new Map(data.candidates.map((item) => [item.id, item]));
   resultSource.textContent = data.example || libraryMode === "demo" ? "Demo library" :
     libraryMode === "server" ? "Server library" : "Uploaded library";
   resultSource.hidden = false;
@@ -192,10 +215,15 @@ function showResults(data, libraryMode) {
 }
 
 let busy = false;
+let rerankPayload = null;
+let modelReady = false;
+let currentCandidates = new Map();
 function setBusy(next) {
   busy = next;
   demo.disabled = next;
   submit.disabled = next;
+  promptButton.disabled = next || !rerankPayload;
+  modelRerankButton.disabled = next || !modelReady || !rerankPayload || !modelConsent.checked;
 }
 
 demo.addEventListener("click", async () => {
@@ -212,6 +240,87 @@ demo.addEventListener("click", async () => {
     showError(error.message);
     resetResults();
   } finally {
+    setBusy(false);
+  }
+});
+
+promptButton.addEventListener("click", async () => {
+  if (!rerankPayload || busy) return;
+  setBusy(true);
+  showError();
+  promptButton.textContent = "Preparing prompt…";
+  try {
+    const data = await getJSON("/api/rerank-prompt", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(rerankPayload),
+    });
+    promptField.value = data.prompt;
+    promptPanel.hidden = false;
+    promptStatus.textContent =
+      `Built from ${data.candidate_count} retrieved candidates and the observed spectrum. No model was called.`;
+  } catch (error) {
+    showError(error.message);
+  } finally {
+    promptButton.textContent = "Prepare AI reranking prompt";
+    setBusy(false);
+  }
+});
+
+copyPrompt.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(promptField.value);
+    promptStatus.textContent = "Prompt copied. Review it before sharing it with an external model.";
+  } catch {
+    promptStatus.textContent = "Copy was blocked. Select the prompt text and copy it manually.";
+  }
+});
+
+modelConsent.addEventListener("change", () => {
+  modelRerankButton.disabled = busy || !modelReady || !rerankPayload || !modelConsent.checked;
+});
+
+modelRerankButton.addEventListener("click", async () => {
+  if (!modelReady || !rerankPayload || !modelConsent.checked || busy) return;
+  setBusy(true);
+  modelRunStatus.textContent = "Sending evidence to the configured endpoint…";
+  modelResultPanel.hidden = false;
+  modelRanking.replaceChildren();
+  try {
+    const data = await getJSON("/api/model/rerank", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...rerankPayload, consent_to_model: true }),
+    });
+    if (!Array.isArray(data.ranking) || data.ranking.length !== data.candidate_count) {
+      throw new Error("The model response did not contain a complete ranking.");
+    }
+    const fragment = document.createDocumentFragment();
+    data.ranking.forEach((item) => {
+      const candidate = currentCandidates.get(item.id);
+      if (!candidate || typeof item.score !== "number" || typeof item.reason !== "string") {
+        throw new Error("The model response did not match the retrieved candidates.");
+      }
+      const row = document.createElement("li");
+      const title = document.createElement("strong");
+      title.textContent = candidate.name || item.id;
+      const score = document.createElement("span");
+      score.className = "model-score";
+      score.textContent = `Model score ${numberFormat.format(item.score)}`;
+      const identity = document.createElement("code");
+      identity.className = "model-id";
+      identity.textContent = item.id;
+      const reason = document.createElement("p");
+      reason.textContent = item.reason;
+      row.append(title, score, identity, reason);
+      fragment.appendChild(row);
+    });
+    modelRanking.replaceChildren(fragment);
+    modelRunStatus.textContent = "Response format checked; scientific conclusions remain unverified.";
+  } catch (error) {
+    modelRunStatus.textContent = error.message;
+  } finally {
+    modelConsent.checked = false;
     setBusy(false);
   }
 });
@@ -266,6 +375,10 @@ form.addEventListener("submit", async (event) => {
       body: JSON.stringify(payload),
     });
     showResults(data, libraryMode);
+    if (data.candidates.length) {
+      rerankPayload = payload;
+      promptButton.hidden = false;
+    }
   } catch (error) {
     showError(error.message);
     resetResults();
@@ -281,4 +394,17 @@ getJSON("/api/health").then((data) => {
   if (data.example === false) document.querySelector("#server-library").hidden = false;
 }).catch(() => {
   // Demo and upload remain available with an older server that lacks the health route.
+});
+getJSON("/api/model/status").then((data) => {
+  modelReady = data.enabled === true && typeof data.model === "string";
+  modelConfigStatus.textContent = modelReady ?
+    `Configured model: ${data.model}. It is contacted only after you opt in.` :
+    "No model configured. Set SPECTRA_LLM_BASE_URL, SPECTRA_LLM_MODEL, and SPECTRA_LLM_API_KEY on the server to enable reranking.";
+  modelConsent.disabled = !modelReady;
+  modelRerankButton.disabled = !modelReady || !rerankPayload || !modelConsent.checked;
+}).catch(() => {
+  modelReady = false;
+  modelConfigStatus.textContent = "Model configuration status is unavailable. Prompt preparation still works.";
+  modelConsent.disabled = true;
+  modelRerankButton.disabled = true;
 });

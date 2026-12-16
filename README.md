@@ -11,7 +11,7 @@ Start the local app with Python 3.10 or later and open [http://127.0.0.1:8000](h
 python src/reference_app.py
 ```
 
-Load the bundled example or search your own tandem mass spectrum against a reference library. The app uses a precursor-mass and fragment-similarity baseline. See the [app guide](docs/REFERENCE_APP.md) for input formats and the [evaluation notes](docs/APP_EVALUATION.md) for reproducible checks.
+Load the bundled example or search your own tandem mass spectrum against a reference library. The app uses a precursor-mass and fragment-similarity baseline. It can prepare an evidence-only prompt offline or, when an OpenAI-compatible endpoint is configured, request an optional model reranking after explicit consent. See the [app guide](docs/REFERENCE_APP.md) for input formats and the [evaluation notes](docs/APP_EVALUATION.md) for reproducible checks.
 
 ## Problem
 A mass spectrometer weighs a molecule, breaks it into fragments and weighs the pieces (an MS/MS spectrum).

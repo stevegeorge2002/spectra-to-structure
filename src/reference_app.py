@@ -8,8 +8,12 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 if __package__:
+    from .genai import build_rerank_prompt
+    from .model_provider import ModelProvider, ModelProviderError
     from .reference_search import ReferenceSearch, parse_library
 else:
+    from genai import build_rerank_prompt
+    from model_provider import ModelProvider, ModelProviderError
     from reference_search import ReferenceSearch, parse_library
 
 
@@ -32,6 +36,7 @@ class ReferenceAppServer(ThreadingHTTPServer):
             library_path.read_text(encoding="utf-8-sig")
         )
         self.references = parse_library(library)
+        self.model_provider = ModelProvider()
         super().__init__(address, ReferenceAppHandler)
 
     def get_request(self):
@@ -67,6 +72,8 @@ class ReferenceAppHandler(BaseHTTPRequestHandler):
                 "library": self.server.demo_library,
                 "example": True,
             })
+        elif path == "/api/model/status":
+            self.json_response(HTTPStatus.OK, self.server.model_provider.status())
         elif path == "/api/health":
             self.json_response(HTTPStatus.OK, {
                 "status": "ok",
@@ -80,7 +87,8 @@ class ReferenceAppHandler(BaseHTTPRequestHandler):
             self.json_response(HTTPStatus.NOT_FOUND, {"error": "Route not found."})
 
     def do_POST(self):
-        if urlsplit(self.path).path != "/api/search":
+        path = urlsplit(self.path).path
+        if path not in ("/api/search", "/api/rerank-prompt", "/api/model/rerank"):
             self.json_response(HTTPStatus.NOT_FOUND, {"error": "Route not found."})
             return
         if self.headers.get_content_type() != "application/json":
@@ -98,7 +106,39 @@ class ReferenceAppHandler(BaseHTTPRequestHandler):
             return
         try:
             payload = json.loads(self.rfile.read(length))
-            result = self.search(payload)
+            if path == "/api/model/rerank":
+                if not isinstance(payload, dict) or payload.get("consent_to_model") is not True:
+                    self.json_response(HTTPStatus.FORBIDDEN, {
+                        "error": "Explicit consent_to_model: true is required."
+                    })
+                    return
+                if not self.server.model_provider.enabled:
+                    self.json_response(HTTPStatus.SERVICE_UNAVAILABLE, {
+                        "error": "Model reranking is not configured."
+                    })
+                    return
+                search_payload = dict(payload)
+                del search_payload["consent_to_model"]
+                result = self.search(search_payload)
+                candidates = result["candidates"]
+                ranking = []
+                if candidates:
+                    prompt = build_rerank_prompt(payload["query"], candidates)
+                    ranking = self.server.model_provider.rerank(
+                        prompt,
+                        [candidate["id"] for candidate in candidates],
+                    )
+                result = {"ranking": ranking, "candidate_count": len(candidates)}
+            else:
+                result = self.search(payload)
+            if path == "/api/rerank-prompt":
+                result = {
+                    "prompt": build_rerank_prompt(payload["query"], result["candidates"]),
+                    "candidate_count": len(result["candidates"]),
+                }
+        except ModelProviderError as error:
+            self.json_response(error.status, {"error": str(error)})
+            return
         except (ValueError, TypeError, OverflowError) as error:
             self.json_response(HTTPStatus.BAD_REQUEST, {"error": str(error)})
             return
