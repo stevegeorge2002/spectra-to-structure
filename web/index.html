@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Spectra to Structure</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="wordmark" href="/" aria-label="Spectra to Structure home">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        Spectra to Structure
+      </a>
+      <span class="header-label">MS/MS reference search</span>
+    </div>
+  </header>
+  <main class="container">
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <h1 id="title">Explore a mass spectrum</h1>
+        <p>Rank structures against a reference library using precursor mass and fragment similarity.</p>
+      </div>
+      <button id="demo" class="secondary" type="button">Load example</button>
+    </section>
+
+    <div class="workspace">
+      <form id="search-form" class="panel settings">
+        <div class="panel-heading">
+          <h2>Search inputs</h2>
+          <label class="upload secondary" for="query-file">Upload spectrum</label>
+          <input class="visually-hidden" id="query-file" type="file" accept=".json,application/json">
+        </div>
+        <div class="field">
+          <label for="precursor">Precursor m/z</label>
+          <input id="precursor" type="number" step="any" min="0.000001" required placeholder="e.g. 195.0877">
+        </div>
+        <div class="field">
+          <label for="peaks">Fragment peaks</label>
+          <textarea id="peaks" required spellcheck="false" aria-describedby="peak-help" placeholder="55.0178, 120&#10;83.0231, 640&#10;110.0353, 1000"></textarea>
+          <p class="hint" id="peak-help">Enter one m/z and intensity pair per line, separated by a comma or whitespace. Spectrum uploads use JSON with <code>precursor_mz</code> and <code>peaks</code>.</p>
+        </div>
+        <fieldset>
+          <legend>Reference library</legend>
+          <div class="library-control">
+            <label class="choice"><input type="radio" name="library" value="demo" checked> Demo library</label>
+            <label class="choice" id="server-library" hidden><input type="radio" name="library" value="server"> Server library</label>
+            <label class="choice"><input type="radio" name="library" value="custom"> Uploaded library</label>
+          </div>
+          <p class="hint" id="library-details">The demo library is a small test fixture.</p>
+          <div id="custom-library" hidden>
+            <label for="library-file">Library JSON</label>
+            <input id="library-file" type="file" accept=".json,application/json">
+            <p class="hint">Upload an array of entries with <code>id</code>, <code>name</code>, <code>smiles</code>, <code>precursor_mz</code> and <code>peaks</code>.</p>
+          </div>
+        </fieldset>
+        <details>
+          <summary>Search tolerances</summary>
+          <div class="parameters">
+            <div class="field"><label for="mass-tolerance">Mass (ppm)</label><input id="mass-tolerance" type="number" min="0.000001" step="any" value="10" required></div>
+            <div class="field"><label for="fragment-tolerance">Fragment (Da)</label><input id="fragment-tolerance" type="number" min="0.000001" step="any" value="0.05" required></div>
+          </div>
+        </details>
+        <button id="submit" class="primary" type="submit">Rank candidates</button>
+        <p id="error" role="alert" class="error" hidden></p>
+      </form>
+
+      <div class="outputs">
+        <section class="panel plot-panel" aria-labelledby="plot-title">
+          <div class="panel-heading">
+            <h2 id="plot-title">Query spectrum</h2>
+            <span id="peak-count" class="tag">No peaks</span>
+          </div>
+          <canvas id="spectrum" height="232" role="img" aria-label="No query peaks"></canvas>
+          <p id="empty-spectrum" class="hint plot-caption">Enter fragment peaks to preview the spectrum.</p>
+        </section>
+        <section class="panel results" aria-labelledby="results-title">
+          <div class="panel-heading">
+            <h2 id="results-title">Ranked candidates</h2>
+            <span id="result-source" class="tag" hidden></span>
+          </div>
+          <p id="result-message" class="hint" role="status">Run a search to see the candidates that match your precursor mass.</p>
+          <div class="table-wrap" id="result-table" hidden>
+            <table>
+              <caption class="visually-hidden">Candidate structures and spectrum similarity</caption>
+              <thead><tr><th scope="col">Rank</th><th scope="col">Structure</th><th scope="col">Similarity</th><th scope="col">Mass error</th><th scope="col">Matches</th></tr></thead>
+              <tbody id="candidates"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer class="container">Reference-library baseline · Candidate scores measure fragment similarity.</footer>
+</body>
+</html>

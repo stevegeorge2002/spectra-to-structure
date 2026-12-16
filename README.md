@@ -3,6 +3,16 @@
 CS6180 Foundations of Generative AI, final project (Northeastern University, Fall 2026).
 Team: Shikha Sen, Steve George, Tridev Prabhu.
 
+## Run the reference-search app
+
+Start the local app with Python 3.10 or later and open [http://127.0.0.1:8000](http://127.0.0.1:8000).
+
+```bash
+python src/reference_app.py
+```
+
+Load the bundled example or search your own tandem mass spectrum against a reference library. The app uses a precursor-mass and fragment-similarity baseline. See the [app guide](docs/REFERENCE_APP.md) for input formats and the [evaluation notes](docs/APP_EVALUATION.md) for reproducible checks.
+
 ## Problem
 A mass spectrometer weighs a molecule, breaks it into fragments and weighs the pieces (an MS/MS spectrum).
 Given those spectra, we rank candidate molecular structures (SMILES) so the true structure comes first.
@@ -17,7 +27,9 @@ Every reported number is listed with the file and command that produced it in [`
 
 ## Repository layout
 ```
-src/            tools for aggregate summaries, scoring exports, and paired-rank analysis
+src/            app server, reference search, and capstone evaluation tools
+web/            browser frontend
+examples/       app fixtures with source and evaluation notes
 notebooks/      placeholder for the original Kaggle notebooks
 results/        committed aggregate hold-out CSVs
 docs/           write-up, results traceability, and evaluation instructions
