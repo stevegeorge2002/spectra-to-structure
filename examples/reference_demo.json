@@ -1,0 +1,37 @@
+[
+  {
+    "id": "demo-anisole",
+    "name": "Anisole",
+    "smiles": "COc1ccccc1",
+    "precursor_mz": 109.0648,
+    "peaks": [[51.023, 12], [65.039, 28], [77.039, 72], [94.041, 100], [108.057, 21]]
+  },
+  {
+    "id": "demo-benzyl-alcohol",
+    "name": "Benzyl alcohol",
+    "smiles": "OCc1ccccc1",
+    "precursor_mz": 109.0648,
+    "peaks": [[51.023, 10], [65.039, 33], [77.039, 52], [91.054, 100], [107.049, 20]]
+  },
+  {
+    "id": "demo-p-cresol",
+    "name": "p-Cresol",
+    "smiles": "Cc1ccc(O)cc1",
+    "precursor_mz": 109.0648,
+    "peaks": [[51.023, 25], [65.039, 55], [79.054, 100], [91.054, 25], [107.049, 26]]
+  },
+  {
+    "id": "demo-acetaminophen",
+    "name": "Acetaminophen",
+    "smiles": "CC(=O)Nc1ccc(O)cc1",
+    "precursor_mz": 152.0706,
+    "peaks": [[65.039, 12], [80.049, 26], [93.034, 67], [110.060, 100], [134.060, 42]]
+  },
+  {
+    "id": "demo-caffeine",
+    "name": "Caffeine",
+    "smiles": "Cn1cnc2c1c(=O)n(C)c(=O)n2C",
+    "precursor_mz": 195.0877,
+    "peaks": [[55.029, 21], [69.045, 46], [83.061, 44], [110.071, 55], [138.066, 100]]
+  }
+]

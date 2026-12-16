@@ -1,0 +1,16 @@
+[
+  {
+    "id": "MSBNK-Eawag-EA024301",
+    "name": "Paracetamol",
+    "smiles": "CC(=O)NC1=CC=C(O)C=C1",
+    "precursor_mz": 152.0706,
+    "peaks": [[110.0601, 409], [111.0439, 5], [134.0601, 13], [152.0707, 999]]
+  },
+  {
+    "id": "MSBNK-Eawag-EA030304",
+    "name": "Caffeine",
+    "smiles": "c12c(n(c(=O)n(c1=O)C)C)ncn2C",
+    "precursor_mz": 195.0877,
+    "peaks": [[69.0448, 3], [83.0601, 3], [110.0714, 18], [138.0662, 503], [195.0878, 999]]
+  }
+]
