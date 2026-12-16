@@ -20,11 +20,24 @@
   </header>
   <main class="container">
     <section class="intro" aria-labelledby="title">
-      <div>
+      <div class="intro-copy">
+        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Tandem mass spectrometry</p>
         <h1 id="title">Explore a mass spectrum</h1>
         <p>Rank structures against a reference library using precursor mass and fragment similarity.</p>
+        <div class="intro-art" aria-hidden="true">
+          <div class="art-label"><span>MS / MS</span><span>FRAGMENT PROFILE</span></div>
+          <svg viewBox="0 0 430 126" focusable="false">
+            <path class="art-grid" d="M12 20.5H418M12 50.5H418M12 80.5H418M12 110.5H418"/>
+            <path class="art-axis" d="M12 110.5H418"/>
+            <path class="art-stem" d="M42 110V96M77 110V74M103 110V102M142 110V42M176 110V85M202 110V66M235 110V18M269 110V92M298 110V55M326 110V78M359 110V31M397 110V88"/>
+            <path class="art-highlight" d="M235 110V18M359 110V31"/>
+            <circle class="art-point" cx="235" cy="18" r="3.5"/>
+            <circle class="art-point" cx="359" cy="31" r="3.5"/>
+          </svg>
+          <div class="art-scale"><span>50</span><span>100</span><span>150</span><span>200 m/z</span></div>
+        </div>
       </div>
-      <button id="demo" class="secondary" type="button">Load example</button>
+      <button id="demo" class="secondary demo-button" type="button"><span aria-hidden="true">↗</span> Load example spectrum</button>
     </section>
 
     <div class="workspace">
@@ -90,10 +103,35 @@
               <tbody id="candidates"></tbody>
             </table>
           </div>
+          <div class="genai-workflow">
+            <p class="hint">Prepare an evidence prompt to copy, or explicitly send this spectrum and candidate evidence to your configured model.</p>
+            <button id="prompt-button" class="secondary" type="button" hidden>Prepare AI reranking prompt</button>
+            <div id="prompt-panel" class="prompt-panel" hidden>
+              <label for="rerank-prompt">Evidence prompt</label>
+              <textarea id="rerank-prompt" readonly rows="16" spellcheck="false"></textarea>
+              <button id="copy-prompt" class="secondary" type="button">Copy prompt</button>
+              <p id="prompt-status" class="hint" role="status">Review the prompt before sharing it with an external model.</p>
+            </div>
+            <div class="model-workflow">
+              <p id="model-config-status" class="model-config-status hint" role="status">Checking optional model configuration…</p>
+              <label class="model-consent" for="model-consent">
+                <input id="model-consent" type="checkbox" disabled>
+                <span>I consent to send this spectrum and retrieved candidate evidence to the configured model endpoint.</span>
+              </label>
+              <button id="model-rerank-button" class="secondary" type="button" disabled>Rerank with configured model</button>
+              <section id="model-result-panel" class="model-result-panel" aria-labelledby="model-results-title" hidden>
+                <div class="model-result-heading">
+                  <h3 id="model-results-title">Model ranking <span>· unverified</span></h3>
+                  <span id="model-run-status" class="hint" role="status"></span>
+                </div>
+                <ol id="model-ranking" class="model-ranking"></ol>
+              </section>
+            </div>
+          </div>
         </section>
       </div>
     </div>
   </main>
-  <footer class="container">Reference-library baseline · Candidate scores measure fragment similarity.</footer>
+  <footer class="container">Reference-library baseline · Candidate scores measure fragment similarity, not identification confidence.</footer>
 </body>
 </html>
