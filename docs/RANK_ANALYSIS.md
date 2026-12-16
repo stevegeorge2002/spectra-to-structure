@@ -2,6 +2,18 @@
 
 Use this analysis to see which hold-out molecules move up or down between two stages of the CASMI pipeline. The aggregate ablation tables in [RESULTS.md](RESULTS.md) report stage-level scores. This analysis uses the molecule-level ranks behind those scores.
 
+## Score checkpoint exports
+
+`src/score_exports.py` computes the first correct rank at each checkpoint and can write the paired CSV below. For raw SMILES, install the requirements and use:
+
+```bash
+python src/score_exports.py truth.csv before.csv after.csv --input-format smiles --paired paired_ranks.csv
+```
+
+Truth uses the header `molecule_id,truth_smiles`. Each checkpoint uses `molecule_id,candidate_smiles`, with up to 25 space-separated SMILES in rank order. The scorer derives the first InChIKey block after RDKit tautomer canonicalization on both sides. To score existing tautomer-canonical keys, omit `--input-format smiles` and use the headers `molecule_id,truth_key` and `molecule_id,candidate_keys`.
+
+Include every truth ID exactly once in both prediction files. A row with an empty candidate field records a molecule with no candidates. The scorer rejects missing or extra IDs, malformed structures, and duplicate rows. Candidate positions are preserved, including repeated structures. The optional paired output uses a fresh path. The repository's historical exports are aggregate scores, so exercising this route on the original molecules requires the saved predictions and truth.
+
 ## Export one paired CSV per comparison and hold-out
 
 Start from the hold-out truth list so every evaluated molecule has exactly one row, including molecules missed at both stages. Use the corrected scorer's matching rule (tautomer-canonical InChIKey14 on both sides) to locate the first match in each ranked prediction list. Use the same molecule IDs and split membership at both stages. For example, export seed 0 clean and seed 1 as separate files.
@@ -22,7 +34,7 @@ Two comparisons tie directly to the existing ablations:
 | Question | Before | After |
 | --- | --- | --- |
 | Which molecules benefited from fragment check + merge? | Custom ranks 2–25 at neural weight 0.75 | After fragment check + merge |
-| Which molecules moved after FR 3–25 + P5 tail? | After the external-library overlay | Final output |
+| Which molecules moved across the final three stages? | After the neighbour network, before the external-library overlay | Final output |
 
 ## Run the analysis
 

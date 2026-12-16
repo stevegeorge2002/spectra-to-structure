@@ -8,21 +8,19 @@ A mass spectrometer weighs a molecule, breaks it into fragments and weighs the p
 Given those spectra, we rank candidate molecular structures (SMILES) so the true structure comes first.
 Task and data: the Enveda CASMI 2026 Kaggle competition (metric: MRR@25 on the InChIKey14).
 
-## Method (summary)
-- Candidate retrieval: known structures within a narrow mass window (PubChem / library).
-- Ranking: a spectrum–structure dual encoder trained against same-formula look-alikes (hard negatives).
-- Baseline and context: the public 0.495 Kaggle pipeline, evaluated on our own held-out validation set.
-Details: [`docs/METHOD.md`](docs/METHOD.md) (to be written).
+## Method
+
+The evaluated public CASMI pipeline retrieves candidates by precursor mass and reranks them in successive stages. We assessed the contribution of V2 neural consensus, fragment checking, and later ranking changes on two matched-by-checkpoint hold-outs. The [final write-up](docs/FINAL_WRITEUP.md) shows the architecture, split protocol, and limitations.
 
 ## Results
 Every reported number is listed with the file and command that produced it in [`docs/RESULTS.md`](docs/RESULTS.md).
 
 ## Repository layout
 ```
-src/            reusable code (evaluation, data splits, models)
-notebooks/      Kaggle / exploration notebooks (outputs cleared)
-results/        small result files (CSV/JSON tables), never raw data
-docs/           method notes, results table, poster and write-up drafts
+src/            tools for aggregate summaries, scoring exports, and paired-rank analysis
+notebooks/      placeholder for the original Kaggle notebooks
+results/        committed aggregate hold-out CSVs
+docs/           write-up, results traceability, and evaluation instructions
 ```
 
 ## Install
@@ -31,15 +29,30 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Reproduce the headline result
+## Reproduce the headline comparisons
+
+From the repository root, run this command with Python 3. It reads the committed aggregate CSVs and recomputes the stage deltas and rank-1 decomposition. No additional packages or data downloads are needed for this step.
+
 ```bash
-# (to be filled in once the headline experiment is fixed)
-python src/casmi_eval.py score --submission results/<run>/submission.csv --truth results/<run>/truth.csv
+python src/summarize_holdouts.py
 ```
 
+An end-to-end rerun requires the original evaluation and pipeline notebooks, the split manifests, model checkpoints, and raw predictions. The repository currently contains aggregate results and [paired-rank analysis code](docs/RANK_ANALYSIS.md) for use with exported molecule-level ranks. See [Results and traceability](docs/RESULTS.md) for the source checkpoint names.
+
+## Score prediction exports
+
+Given a truth CSV and two checkpoint exports from the same split, compute MRR@25 and top-1, top-5, and top-25 hit counts. Use `--input-format smiles` to canonicalize both sides with RDKit. The default accepts already tautomer-canonical InChIKey14 exports.
+
+```bash
+python src/score_exports.py truth.csv before.csv after.csv --input-format smiles --paired paired_ranks.csv
+python src/rank_analysis.py paired_ranks.csv --details rank_changes.csv
+python -m unittest discover -s tests -v
+```
+
+See [prediction export formats](docs/RANK_ANALYSIS.md#score-checkpoint-exports) for the input schemas. The historical prediction exports and split manifests are required to recompute the original scores at molecule level.
+
 ## Data
-The competition data (`train.parquet`, `test.parquet`) comes from the Kaggle competition
-"Enveda CASMI 2026 – Molecule ID From Mass Spectra" and is licensed CC BY-NC 4.0.
+The competition data (`train.parquet`, `test.parquet`) comes from [Enveda CASMI 2026 on Kaggle](https://www.kaggle.com/competitions/enveda-casmi26-molecule-id-mass-spectra) and is licensed CC BY-NC 4.0.
 It is **not** stored in this repository: download it from Kaggle after accepting the competition rules.
 Public reference libraries and models used are credited in `docs/RESULTS.md`.
 
