@@ -3,11 +3,26 @@
 
 Shikha Sen, Steve George, and Tridev Prabhu  
 Khoury College of Computer Sciences, Northeastern University  
-CS6180 Foundations of Generative AI · Fall 2026
+CS6180 Foundations of Generative AI · Fall 2026  
+Advisor Prof. Jiaji Huang
 
 ### Problem
 
 Tandem mass spectra capture the masses and intensities of molecular fragments. Similar molecules can yield similar spectra, leaving many plausible structures for any given observation. This project evaluates whether reranking can move the labelled structure toward the top of a list of up to 25 candidates in the Enveda CASMI 2026 benchmark, and which changes help or hurt once retrieval coverage is high.
+
+### Pipeline architecture
+
+```mermaid
+flowchart TD
+  A["Tandem mass spectra"] --> B["Retrieve candidates by precursor mass"]
+  B --> C["Public base ranking and V2 neural consensus"]
+  C --> D["Neural reweighting and fragment check"]
+  D --> E["Mass rule and neighbour network"]
+  E --> F["External-library overlay, FR 3–25 and P5 tail"]
+  F --> G["Up to 25 ranked SMILES per molecule"]
+  G --> H["Score saved checkpoints on matched hold-out IDs"]
+  T["Hold-out truth structures"] --> H
+```
 
 ### Method and evaluation
 
@@ -44,7 +59,7 @@ SIRIUS 4 is a related spectrum-to-structure tool that combines fragmentation tre
 
 ### Reproduction and traceability
 
-Run `python src/summarize_holdouts.py` from the repository root to reproduce the table, paired checkpoint deltas, and rank-1 contribution from the repository's aggregate results.
+Run `python src/summarize_holdouts.py` from the repository root to reproduce the table, checkpoint deltas, and rank-1 contribution from the committed aggregate results. Given aligned truth and checkpoint predictions, `src/score_exports.py` computes MRR@25 with consistent tautomer canonicalization and can emit first-match ranks for [paired analysis](RANK_ANALYSIS.md#score-checkpoint-exports). The export scorer was tested against controlled cases. The original prediction exports are required to verify agreement with the historical results at molecule level.
 
 | Claim | Evidence |
 |---|---|
@@ -53,4 +68,4 @@ Run `python src/summarize_holdouts.py` from the repository root to reproduce the
 | Hold-out construction, canonicalization corrections and late-stage boundaries | [Results and traceability](RESULTS.md), hold-out definition, R2c and validation lessons |
 | Public leaderboard toggle and COCONUT expansion | [Results and traceability](RESULTS.md), R5 and R4 · [COCONUT 2.0 release](https://doi.org/10.5281/zenodo.13897048) |
 
-Competition spectra are available through Enveda CASMI 2026 on Kaggle subject to competition access. To regenerate predictions and hold-out scores end to end, the original scoring and hold-out builder, notebook revisions, exact split membership, reference data and model assets must also be available. This repository snapshot supports verification from the aggregate CSVs.
+Competition spectra are available through [Enveda CASMI 2026 on Kaggle](https://www.kaggle.com/competitions/enveda-casmi26-molecule-id-mass-spectra) subject to competition access. To regenerate predictions and hold-out scores end to end, the original scoring and hold-out builder, notebook revisions, exact split membership, reference data and model assets must also be available. This repository snapshot supports verification from the aggregate CSVs.
