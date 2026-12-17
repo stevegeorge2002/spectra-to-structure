@@ -18,11 +18,17 @@ class MassBankEvaluationTests(unittest.TestCase):
 
         result = evaluate(ReferenceSearch(library), cases, 20, 0.02, 10)
 
-        self.assertEqual(result["labeled_queries"], 7)
-        self.assertEqual(result["top_1_hits"], 6)
-        self.assertEqual(result["top_k_hits"], 7)
-        self.assertAlmostEqual(result["mrr_at_k"], 13 / 14)
+        self.assertEqual(len(library), 6)
+        self.assertEqual(result["labeled_queries"], 11)
+        self.assertEqual(result["top_1_hits"], 8)
+        self.assertEqual(result["top_k_hits"], 11)
+        self.assertAlmostEqual(result["mrr_at_k"], 19 / 22)
+        self.assertTrue(all(case["returned_candidates"] == 2 for case in result["queries"]))
         self.assertEqual(
             [case["id"] for case in result["queries"] if case["rank"] == 2],
-            ["MSBNK-BAFG-CSL23111027463"],
+            [
+                "MSBNK-BAFG-CSL23111027463",
+                "MSBNK-mFam-MC20_001917",
+                "MSBNK-mFam-MC20_001918",
+            ],
         )
