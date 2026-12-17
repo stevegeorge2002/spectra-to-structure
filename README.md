@@ -20,9 +20,11 @@ Task and data: the Enveda CASMI 2026 Kaggle competition (metric: MRR@25 on the I
 
 ## Method
 
-The evaluated public CASMI pipeline retrieves candidates by precursor mass and reranks them in successive stages. We assessed the contribution of V2 neural consensus, fragment checking, and later ranking changes on two matched-by-checkpoint hold-outs. The [final write-up](docs/FINAL_WRITEUP.md) shows the architecture, split protocol, and limitations.
+Two parts. Our contrastive dual encoder (spectrum Transformer + molecule graph network, trained on same-formula hard negatives) ranks PubChem candidates for Class 2 molecules: MRR@25 0.561 vs 0.058 for a fingerprint baseline on 200 development molecules. Second, the evaluated public CASMI pipeline retrieves candidates by precursor mass and reranks them in successive stages. We assessed the contribution of V2 neural consensus, fragment checking, and later ranking changes on two matched-by-checkpoint hold-outs. The [final write-up](docs/FINAL_WRITEUP.md) shows the architecture, split protocol, and limitations.
 
 ## Results
+Headline: on our clean hold-out the right structure is in the top 25 for 125/126 molecules but at rank 1 for only 68; best public leaderboard score 0.509.
+The dual encoder's training and evaluation code is maintained by Shikha Sen and is being added under `models/dual_encoder/`.
 Every reported number is listed with the file and command that produced it in [`docs/RESULTS.md`](docs/RESULTS.md).
 
 ## Repository layout
@@ -50,6 +52,20 @@ python src/summarize_holdouts.py
 ```
 
 An end-to-end rerun requires the original evaluation and pipeline notebooks, the split manifests, model checkpoints, and raw predictions. The repository currently contains aggregate results and [paired-rank analysis code](docs/RANK_ANALYSIS.md) for use with exported molecule-level ranks. See [Results and traceability](docs/RESULTS.md) for the source checkpoint names.
+
+## Build and score a hold-out
+
+With the competition `train.parquet` downloaded from Kaggle (RDKit required), build a structure-held-out
+validation set and score any `submission.csv` against it with the official metric's keying:
+
+```bash
+python src/casmi_eval.py holdout --train train.parquet --out hcomp --n 150 --seed 0 --strict ext_meta.parquet spectra.parquet
+python src/casmi_eval.py score --submission submission.csv --truth hcomp/pseudo_truth.csv
+```
+
+`--strict` excludes structures found in the given external libraries and applies the natural-product and 10 ppm
+filters used for the reported hold-outs. The reported split membership came from the Kaggle runs on 2026-11-23/24;
+a rebuild with a different pandas/NumPy version may draw different molecules.
 
 ## Score prediction exports
 
