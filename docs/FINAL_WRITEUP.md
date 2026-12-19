@@ -91,6 +91,8 @@ Run `python src/summarize_holdouts.py` from the repository root to reproduce the
 | Seed 0 results, counts and selected checkpoints | [Seed 0 strict and clean CSV](../results/holdout_scores_strict_fixed.csv) |
 | Seed 1 results, counts and selected checkpoints | [Seed 1 strict CSV](../results/holdout_scores_strict_seed1.csv) |
 | Hold-out construction, canonicalization corrections and late-stage boundaries | [Results and traceability](RESULTS.md), hold-out definition, R2c and validation lessons |
+| Dual encoder (V1–V3) training and evaluation | [`class2_dual_encoder_pubchem_v2/`](https://github.com/shikha-geeka-chad/Final-Project-CS-6180/tree/main/train/pod_early/experiments/class2_dual_encoder_pubchem_v2) in Shikha Sen's companion repo |
+| Kaggle private leaderboard (0.398 vs 0.364) | [`analysis/leaderboard_scores.csv`](https://github.com/shikha-geeka-chad/Final-Project-CS-6180/blob/main/analysis/leaderboard_scores.csv) in the companion repo |
 | Hold-out builder and MRR@25 replica | [`src/casmi_eval.py`](../src/casmi_eval.py), tests in `tests/test_casmi_eval.py` |
 | Public leaderboard toggle, 0.509 run and COCONUT expansion | [Results and traceability](RESULTS.md), R4, R5 and R6 · [COCONUT 2.0 release](https://doi.org/10.5281/zenodo.13897048) |
 

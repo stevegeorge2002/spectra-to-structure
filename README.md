@@ -24,7 +24,7 @@ Two parts. Our contrastive dual encoder (spectrum Transformer + molecule graph n
 
 ## Results
 Headline: on our clean hold-out the right structure is in the top 25 for 125/126 molecules but at rank 1 for only 68; best public leaderboard score 0.509.
-The dual encoder's training and evaluation code is maintained by Shikha Sen and is being added under `models/dual_encoder/`.
+The dual encoder's training and evaluation code, the Kaggle competition stack (private MRR@25 0.398 vs 0.364 baseline) and the team's final report are in Shikha Sen's companion repository: [https://github.com/shikha-geeka-chad/Final-Project-CS-6180](https://github.com/shikha-geeka-chad/Final-Project-CS-6180) (dual encoder: [`train/pod_early/experiments/class2_dual_encoder_pubchem_v2/`](https://github.com/shikha-geeka-chad/Final-Project-CS-6180/tree/main/train/pod_early/experiments/class2_dual_encoder_pubchem_v2); final report: `report/Final Report.pdf`; leaderboard archive: `analysis/leaderboard_scores.csv`). This repository holds the hold-out audit, validation tools and rank analysis.
 Every reported number is listed with the file and command that produced it in [`docs/RESULTS.md`](docs/RESULTS.md).
 
 ## Repository layout
